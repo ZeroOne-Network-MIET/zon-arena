@@ -11,6 +11,7 @@
     "start": "node dist/server.js",
     "start:worker": "node dist/workers/index.js",
     "init-db": "ts-node src/scripts/initDb.ts",
+    "seed-demo": "ts-node src/scripts/seedDemoData.ts",
     "install-deps": "npm install",
     "lint": "tsc --noEmit"
   },

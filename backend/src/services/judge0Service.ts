@@ -62,11 +62,11 @@ export const STATUS_MAP: { [key: number]: string } = {
 };
 
 class Judge0Service {
-  private baseURL: string;
-  private apiKey?: string;
+  private baseURL: string | undefined;
+  private apiKey: string | undefined;
 
   constructor() {
-    this.baseURL = process.env.JUDGE0_BASE_URL || "http://localhost:2358";
+    this.baseURL = process.env.JUDGE0_BASE_URL;
     this.apiKey = process.env.JUDGE0_API_KEY;
   }
 

@@ -51,6 +51,9 @@ export const getContests = async (req: Request, res: Response) => {
 export const getContest = async (req: Request, res: Response) => {
   try {
     const { id } = req.params;
+    if (!id) {
+      return sendError(res, "Contest ID is required", 400);
+    }
     const contest = await getContestById(id);
 
     if (!contest) {
@@ -127,6 +130,9 @@ export const updateExistingContest = async (req: AuthRequest, res: Response) => 
     }
 
     const { id } = req.params;
+    if (!id) {
+      return sendError(res, "Contest ID is required", 400);
+    }
     const { title, description, start_time, duration, max_participants, is_public } = req.body;
 
     const contest = await getContestById(id);
@@ -169,6 +175,9 @@ export const deleteExistingContest = async (req: AuthRequest, res: Response) => 
     }
 
     const { id } = req.params;
+    if (!id) {
+      return sendError(res, "Contest ID is required", 400);
+    }
     const contest = await getContestById(id);
 
     if (!contest) {
@@ -203,6 +212,9 @@ export const joinContestHandler = async (req: AuthRequest, res: Response) => {
     }
 
     const { id } = req.params;
+    if (!id) {
+      return sendError(res, "Contest ID is required", 400);
+    }
     const contest = await getContestById(id);
 
     if (!contest) {
@@ -254,6 +266,9 @@ export const leaveContestHandler = async (req: AuthRequest, res: Response) => {
     }
 
     const { id } = req.params;
+    if (!id) {
+      return sendError(res, "Contest ID is required", 400);
+    }
     const contest = await getContestById(id);
 
     if (!contest) {
@@ -281,6 +296,9 @@ export const leaveContestHandler = async (req: AuthRequest, res: Response) => {
 export const getContestLeaderboard = async (req: Request, res: Response) => {
   try {
     const { id } = req.params;
+    if (!id) {
+      return sendError(res, "Contest ID is required", 400);
+    }
     const limit = Number(req.query.limit) || 100;
 
     const contest = await getContestById(id);
@@ -308,6 +326,9 @@ export const getContestLeaderboard = async (req: Request, res: Response) => {
 export const getContestParticipantsHandler = async (req: Request, res: Response) => {
   try {
     const { id } = req.params;
+    if (!id) {
+      return sendError(res, "Contest ID is required", 400);
+    }
     const contest = await getContestById(id);
 
     if (!contest) {

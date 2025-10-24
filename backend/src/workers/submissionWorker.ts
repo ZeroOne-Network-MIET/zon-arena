@@ -1,10 +1,10 @@
-import { Worker, Job } from "bullmq";
+import { Worker, Job, KeepJobs } from "bullmq";
 import { queueRedis } from "../config/redis";
 import logger from "../config/logger";
 import judge0Service from "../services/judge0Service";
 import leaderboardService from "../services/leaderboardService";
 import { updateSubmissionStatus } from "../models/submissionModel";
-import { addLeaderboardJob, SubmissionJobData, ContestLeaderboardJobData } from "../services/queueService";
+import { addLeaderboardJob, SubmissionJobData } from "../services/queueService";
 
 class SubmissionWorker {
   private worker: Worker;
@@ -16,8 +16,8 @@ class SubmissionWorker {
       {
         connection: queueRedis,
         concurrency: 5, // Process 5 submissions concurrently
-        removeOnComplete: 100,
-        removeOnFail: 50,
+        removeOnComplete: { count: 100 } as KeepJobs,
+        removeOnFail: { count: 50 } as KeepJobs,
       }
     );
 

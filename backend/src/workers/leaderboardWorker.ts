@@ -1,4 +1,4 @@
-import { Worker, Job } from "bullmq";
+import { Worker, Job, type KeepJobs } from "bullmq";
 import { queueRedis } from "../config/redis";
 import logger from "../config/logger";
 import leaderboardService from "../services/leaderboardService";
@@ -15,8 +15,8 @@ class LeaderboardWorker {
       {
         connection: queueRedis,
         concurrency: 10, // High concurrency for leaderboard updates
-        removeOnComplete: 50,
-        removeOnFail: 25,
+        removeOnComplete: { count: 50 } as KeepJobs,
+        removeOnFail: { count: 25 } as KeepJobs,
       }
     );
 

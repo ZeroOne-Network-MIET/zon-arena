@@ -1,0 +1,178 @@
+version: '3.8'
+
+services:
+  # PostgreSQL Database
+  postgres:
+    image: postgres:16
+    container_name: zon-arena-postgres
+    environment:
+      POSTGRES_DB: zon_arena
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: megtvnklsw
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - zon-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # Redis for Caching & BullMQ
+  redis:
+    image: redis:7-alpine
+    container_name: zon-arena-redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    networks:
+      - zon-network
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # Judge0 Database
+  judge0-db:
+    image: postgres:16
+    container_name: zon-arena-judge0-db
+    environment:
+      POSTGRES_DB: judge0
+      POSTGRES_USER: judge0
+      POSTGRES_PASSWORD: judge0password
+    volumes:
+      - judge0_data:/var/lib/postgresql/data
+    networks:
+      - zon-network
+
+  # Judge0 Redis
+  judge0-redis:
+    image: redis:7-alpine
+    container_name: zon-arena-judge0-redis
+    command: redis-server --requirepass judge0redis
+    networks:
+      - zon-network
+
+  # Judge0 Server
+  judge0-server:
+    image: judge0/judge0:latest
+    container_name: zon-arena-judge0-server
+    volumes:
+      - ./judge0/judge0.conf:/judge0.conf:ro
+    ports:
+      - "2358:2358"
+    privileged: true
+    networks:
+      - zon-network
+    depends_on:
+      - judge0-db
+      - judge0-redis
+    restart: always
+
+  # Judge0 Worker
+  judge0-worker:
+    image: judge0/judge0:latest
+    container_name: zon-arena-judge0-worker
+    command: ["./scripts/workers"]
+    volumes:
+      - ./judge0/judge0.conf:/judge0.conf:ro
+    privileged: true
+    networks:
+      - zon-network
+    depends_on:
+      - judge0-db
+      - judge0-redis
+    restart: always
+
+  # Backend API
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: zon-arena-backend
+    ports:
+      - "5000:5000"
+    environment:
+      - NODE_ENV=production
+      - DB_HOST=postgres
+      - DB_PORT=5432
+      - DB_NAME=zon_arena
+      - DB_USER=postgres
+      - DB_PASS=megtvnklsw
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - QUEUE_REDIS_HOST=redis
+      - QUEUE_REDIS_PORT=6379
+      - JUDGE0_BASE_URL=http://judge0-server:2358
+      - PORT=5000
+      - JWT_SECRET=ZON
+      - JWT_EXPIRES_IN=7d
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      judge0-server:
+        condition: service_started
+    networks:
+      - zon-network
+    restart: always
+
+  # Backend Worker
+  backend-worker:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: zon-arena-backend-worker
+    command: npm run start:worker
+    environment:
+      - NODE_ENV=production
+      - DB_HOST=postgres
+      - DB_PORT=5432
+      - DB_NAME=zon_arena
+      - DB_USER=postgres
+      - DB_PASS=megtvnklsw
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - QUEUE_REDIS_HOST=redis
+      - QUEUE_REDIS_PORT=6379
+      - JUDGE0_BASE_URL=http://judge0-server:2358
+      - JWT_SECRET=ZON
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      judge0-server:
+        condition: service_started
+    networks:
+      - zon-network
+    restart: always
+
+  # Frontend
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: zon-arena-frontend
+    ports:
+      - "80:80"
+    depends_on:
+      - backend
+    networks:
+      - zon-network
+    restart: always
+
+networks:
+  zon-network:
+    driver: bridge
+
+volumes:
+  postgres_data:
+  redis_data:
+  judge0_data:

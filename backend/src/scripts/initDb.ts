@@ -7,6 +7,7 @@ const initializeDatabase = async () => {
     console.log("🔄 Initializing database...");
 
     // Create tables if they don't exist
+    // Create users table first
     await pool.query(`
       CREATE TABLE IF NOT EXISTS users (
         id SERIAL PRIMARY KEY,
@@ -24,6 +25,7 @@ const initializeDatabase = async () => {
       ADD COLUMN IF NOT EXISTS is_admin BOOLEAN DEFAULT FALSE;
     `);
 
+    // Create problems table next
     await pool.query(`
       CREATE TABLE IF NOT EXISTS problems (
         id SERIAL PRIMARY KEY,
@@ -34,6 +36,23 @@ const initializeDatabase = async () => {
       );
     `);
 
+    // Create contests table before submissions (since submissions references contests)
+    await pool.query(`
+      CREATE TABLE IF NOT EXISTS contests (
+        id UUID PRIMARY KEY,
+        title VARCHAR(200) NOT NULL,
+        description TEXT,
+        start_time TIMESTAMP NOT NULL,
+        duration INT NOT NULL,
+        max_participants INT,
+        is_public BOOLEAN DEFAULT TRUE,
+        created_by INT REFERENCES users(id) ON DELETE CASCADE,
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+      );
+    `);
+
+    // Now create submissions with the contest_id foreign key
     await pool.query(`
       CREATE TABLE IF NOT EXISTS submissions (
         id SERIAL PRIMARY KEY,
@@ -82,22 +101,6 @@ const initializeDatabase = async () => {
         time_limit INT DEFAULT 2000,
         memory_limit INT DEFAULT 128000,
         created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-      );
-    `);
-
-    // Create contests table
-    await pool.query(`
-      CREATE TABLE IF NOT EXISTS contests (
-        id UUID PRIMARY KEY,
-        title VARCHAR(200) NOT NULL,
-        description TEXT,
-        start_time TIMESTAMP NOT NULL,
-        duration INT NOT NULL,
-        max_participants INT,
-        is_public BOOLEAN DEFAULT TRUE,
-        created_by INT REFERENCES users(id) ON DELETE CASCADE,
-        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-        updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
       );
     `);
 

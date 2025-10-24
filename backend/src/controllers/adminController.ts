@@ -15,7 +15,7 @@ import {
 } from "../models/tagModel";
 import { getQueueStats, cleanupQueues } from "../services/queueService";
 import leaderboardService from "../services/leaderboardService";
-import judge0Service from "../services/judge0Service";
+import judge0Service, { LANGUAGE_MAP } from "../services/judge0Service";
 import { sendSuccess, sendError, sendCreated } from "../utils/response";
 import { AuthRequest } from "../middlewares/auth";
 import logger from "../config/logger";
@@ -56,6 +56,9 @@ export const createTestCaseForProblem = async (req: AuthRequest, res: Response) 
 export const updateTestCaseForProblem = async (req: AuthRequest, res: Response) => {
   try {
     const { id } = req.params;
+    if (!id) {
+      return sendError(res, "Test case ID is required", 400);
+    }
     const { input, expected_output, is_hidden, is_sample, time_limit, memory_limit } = req.body;
 
     if (!input || !expected_output) {
@@ -87,6 +90,9 @@ export const updateTestCaseForProblem = async (req: AuthRequest, res: Response) 
 export const deleteTestCaseForProblem = async (req: AuthRequest, res: Response) => {
   try {
     const { id } = req.params;
+    if (!id) {
+      return sendError(res, "Test case ID is required", 400);
+    }
     const deleted = await deleteTestCase(id);
 
     if (!deleted) {
@@ -279,7 +285,7 @@ export const getJudge0Info = async (req: Request, res: Response) => {
     sendSuccess(res, {
       systemInfo,
       languages,
-      supportedLanguages: Object.keys(judge0Service.LANGUAGE_MAP || {}),
+      supportedLanguages: Object.keys(LANGUAGE_MAP || {}),
     }, "Judge0 information fetched successfully");
   } catch (err: any) {
     logger.error("Error fetching Judge0 info", { error: err.message });
@@ -290,7 +296,9 @@ export const getJudge0Info = async (req: Request, res: Response) => {
 export const clearContestLeaderboard = async (req: AuthRequest, res: Response) => {
   try {
     const { contestId } = req.params;
-    
+    if (!contestId) {
+      return sendError(res, "Contest ID is required", 400);
+    }
     await leaderboardService.clearContestLeaderboard(contestId);
     
     logger.info("Contest leaderboard cleared", { 

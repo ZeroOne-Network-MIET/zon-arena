@@ -97,8 +97,8 @@ export const submitCode = async (req: AuthRequest, res: Response) => {
         input: tc.input,
         expectedOutput: tc.expected_output,
         isHidden: tc.is_hidden,
-        timeLimit: tc.time_limit,
-        memoryLimit: tc.memory_limit,
+        ...(tc.time_limit !== undefined && { timeLimit: tc.time_limit }),
+        ...(tc.memory_limit !== undefined && { memoryLimit: tc.memory_limit }),
       })),
     });
 
