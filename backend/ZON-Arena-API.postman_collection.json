@@ -19,11 +19,49 @@
       "key": "adminToken",
       "value": "",
       "type": "string"
+    },
+    {
+      "key": "userId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "problemId",
+      "value": "1",
+      "type": "string"
+    },
+    {
+      "key": "contestId",
+      "value": "1",
+      "type": "string"
     }
   ],
   "item": [
     {
-      "name": "Authentication",
+      "name": "0. Setup",
+      "item": [
+        {
+          "name": "Set Variables from Login",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const jsonData = pm.response.json();",
+                  "if (jsonData.success) {",
+                  "    pm.collectionVariables.set('authToken', jsonData.data.token);",
+                  "    pm.collectionVariables.set('userId', jsonData.data.user.id);",
+                  "    console.log('Auth Token and User ID set successfully');",
+                  "}"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "1. Authentication",
       "item": [
         {
           "name": "Register User",
@@ -53,9 +91,11 @@
               "listen": "test",
               "script": {
                 "exec": [
-                  "if (pm.response.code === 200) {",
-                  "    const response = pm.response.json();",
-                  "    pm.collectionVariables.set('authToken', response.data.token);",
+                  "const jsonData = pm.response.json();",
+                  "if (jsonData.success) {",
+                  "    pm.collectionVariables.set('authToken', jsonData.data.token);",
+                  "    pm.collectionVariables.set('userId', jsonData.data.user.id);",
+                  "    console.log('Auth Token and User ID set successfully');",
                   "}"
                 ]
               }
@@ -87,9 +127,11 @@
               "listen": "test",
               "script": {
                 "exec": [
-                  "if (pm.response.code === 200) {",
-                  "    const response = pm.response.json();",
-                  "    pm.collectionVariables.set('adminToken', response.data.token);",
+                  "const jsonData = pm.response.json();",
+                  "if (jsonData.success) {",
+                  "    pm.collectionVariables.set('adminToken', jsonData.data.token);",
+                  "    pm.collectionVariables.set('userId', jsonData.data.user.id);",
+                  "    console.log('Admin Token and User ID set successfully');",
                   "}"
                 ]
               }
@@ -115,26 +157,37 @@
           }
         },
         {
-          "name": "Get Profile",
+          "name": "Get Current User Profile",
           "request": {
             "method": "GET",
-            "header": [
-              {
-                "key": "Authorization",
-                "value": "Bearer {{authToken}}"
-              }
-            ],
+            "header": {
+              "Authorization": "Bearer {{authToken}}"
+            },
             "url": {
               "raw": "{{baseUrl}}/api/auth/profile",
               "host": ["{{baseUrl}}"],
               "path": ["api", "auth", "profile"]
             }
           }
+        },
+        {
+          "name": "Refresh Token",
+          "request": {
+            "method": "POST",
+            "header": {
+              "Authorization": "Bearer {{authToken}}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/refresh",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "auth", "refresh"]
+            }
+          }
         }
       ]
     },
     {
-      "name": "Problems",
+      "name": "2. Problems",
       "item": [
         {
           "name": "Get All Problems",
@@ -148,30 +201,13 @@
           }
         },
         {
-          "name": "Get Problems by Difficulty",
-          "request": {
-            "method": "GET",
-            "url": {
-              "raw": "{{baseUrl}}/api/problems?difficulty=Easy",
-              "host": ["{{baseUrl}}"],
-              "path": ["api", "problems"],
-              "query": [
-                {
-                  "key": "difficulty",
-                  "value": "Easy"
-                }
-              ]
-            }
-          }
-        },
-        {
           "name": "Get Problem by ID",
           "request": {
             "method": "GET",
             "url": {
-              "raw": "{{baseUrl}}/api/problems/1",
+              "raw": "{{baseUrl}}/api/problems/{{problemId}}",
               "host": ["{{baseUrl}}"],
-              "path": ["api", "problems", "1"]
+              "path": ["api", "problems", "{{problemId}}"]
             }
           }
         },
@@ -179,19 +215,13 @@
           "name": "Create Problem (Admin)",
           "request": {
             "method": "POST",
-            "header": [
-              {
-                "key": "Authorization",
-                "value": "Bearer {{adminToken}}"
-              },
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
+            "header": {
+              "Authorization": "Bearer {{adminToken}}",
+              "Content-Type": "application/json"
+            },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"title\": \"Reverse String\",\n  \"description\": \"Write a function that reverses a string. The input string is given as an array of characters s.\\n\\nExample:\\nInput: s = ['h','e','l','l','o']\\nOutput: ['o','l','l','e','h']\",\n  \"difficulty\": \"Easy\"\n}"
+              "raw": "{\n  \"title\": \"Two Sum\",\n  \"description\": \"Given an array of integers, return indices of the two numbers such that they add up to a specific target.\",\n  \"difficulty\": \"Easy\",\n  \"testCases\": [\n    {\n      \"input\": \"[2,7,11,15]\\n9\",\n      \"output\": \"[0,1]\"\n    }\n  ]\n}"
             },
             "url": {
               "raw": "{{baseUrl}}/api/problems",
@@ -199,53 +229,11 @@
               "path": ["api", "problems"]
             }
           }
-        },
-        {
-          "name": "Update Problem (Admin)",
-          "request": {
-            "method": "PUT",
-            "header": [
-              {
-                "key": "Authorization",
-                "value": "Bearer {{adminToken}}"
-              },
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"title\": \"Reverse String - Updated\",\n  \"description\": \"Write a function that reverses a string. Updated description.\",\n  \"difficulty\": \"Medium\"\n}"
-            },
-            "url": {
-              "raw": "{{baseUrl}}/api/problems/4",
-              "host": ["{{baseUrl}}"],
-              "path": ["api", "problems", "4"]
-            }
-          }
-        },
-        {
-          "name": "Delete Problem (Admin)",
-          "request": {
-            "method": "DELETE",
-            "header": [
-              {
-                "key": "Authorization",
-                "value": "Bearer {{adminToken}}"
-              }
-            ],
-            "url": {
-              "raw": "{{baseUrl}}/api/problems/4",
-              "host": ["{{baseUrl}}"],
-              "path": ["api", "problems", "4"]
-            }
-          }
         }
       ]
     },
     {
-      "name": "Submissions",
+      "name": "3. Submissions",
       "item": [
         {
           "name": "Submit Code",
@@ -384,7 +372,83 @@
       ]
     },
     {
-      "name": "Users",
+      "name": "4. Contests",
+      "item": [
+        {
+          "name": "Get All Contests",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/contests",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "contests"]
+            }
+          }
+        },
+        {
+          "name": "Create Contest (Admin)",
+          "request": {
+            "method": "POST",
+            "header": {
+              "Authorization": "Bearer {{adminToken}}",
+              "Content-Type": "application/json"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Weekly Coding Challenge\",\n  \"description\": \"Test your skills with our weekly problems!\",\n  \"startTime\": \"2023-07-01T10:00:00.000Z\",\n  \"endTime\": \"2023-07-07T23:59:59.000Z\",\n  \"problems\": [1, 2, 3]\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/contests",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "contests"]
+            }
+          }
+        },
+        {
+          "name": "Join Contest",
+          "request": {
+            "method": "POST",
+            "header": {
+              "Authorization": "Bearer {{authToken}}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/contests/{{contestId}}/join",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "contests", "{{contestId}}", "join"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "5. Leaderboard",
+      "item": [
+        {
+          "name": "Get Global Leaderboard",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/leaderboard",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "leaderboard"]
+            }
+          }
+        },
+        {
+          "name": "Get Contest Leaderboard",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/contests/{{contestId}}/leaderboard",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "contests", "{{contestId}}", "leaderboard"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "6. Users",
       "item": [
         {
           "name": "Get All Users",
