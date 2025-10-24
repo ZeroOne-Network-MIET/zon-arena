@@ -66,4 +66,15 @@
 ---
 
 ## Project Structure
-
+zon-arena-backend/
+├── src/
+│ ├── config/ # Database configuration
+│ ├── controllers/ # Handle API logic
+│ ├── models/ # Database query functions
+│ ├── routes/ # REST API routes
+│ ├── utils/ # Helpers (auth, validation)
+│ ├── app.ts # Express app setup
+│ └── server.ts # Entry point
+├── package.json
+├── tsconfig.json
+└── .env # Environment variables
