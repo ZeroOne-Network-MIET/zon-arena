@@ -5,14 +5,26 @@ import { createProblem } from "../models/problemModel";
 
 const seedDemoData = async () => {
   try {
-    console.log("🌱 Seeding demo data...\n");
+    console.log("🌱 Seeding clean demo data...\n");
 
-    // Create demo users
-    console.log("Creating demo users...");
+    // ---------------------------
+    // ADMIN USER
+    // ---------------------------
+    try {
+      await createUser("admin", "admin@zonarena.com", "admin123", true);
+      console.log("✅ Admin created");
+    } catch (error: any) {
+      if (error.code === "23505") {
+        console.log("ℹ️ Admin already exists");
+      }
+    }
+
+    // ---------------------------
+    // DEMO USERS
+    // ---------------------------
     const demoUsers = [
-      { username: "alice_coder", email: "alice@demo.com", password: "demo123" },
-      { username: "bob_dev", email: "bob@demo.com", password: "demo123" },
-      { username: "charlie_prog", email: "charlie@demo.com", password: "demo123" },
+      { username: "alice", email: "alice@demo.com", password: "demo123" },
+      { username: "bob", email: "bob@demo.com", password: "demo123" }
     ];
 
     for (const user of demoUsers) {
@@ -21,39 +33,82 @@ const seedDemoData = async () => {
         console.log(`✅ Created user: ${user.username}`);
       } catch (error: any) {
         if (error.code === "23505") {
-          console.log(`ℹ️  User ${user.username} already exists`);
+          console.log(`ℹ️ User ${user.username} already exists`);
         }
       }
     }
 
-    // Create problems with test cases
-    console.log("\nCreating problems...");
+    // ---------------------------
+    // PROBLEMS + TEST CASES
+    // ---------------------------
 
-    // Problem 1
-    const p1 = await createProblem("Sum of Two Numbers", "Read two integers and output their sum.", "Easy");
-    await pool.query(`INSERT INTO test_cases (id, problem_id, input, expected_output, is_sample, is_hidden) VALUES ($1, $2, $3, $4, $5, $6)`,
-      [uuidv4(), p1.id, "5 3", "8", true, false]);
-    await pool.query(`INSERT INTO test_cases (id, problem_id, input, expected_output, is_sample, is_hidden) VALUES ($1, $2, $3, $4, $5, $6)`,
-      [uuidv4(), p1.id, "10 20", "30", false, true]);
-    console.log("✅ Sum of Two Numbers");
+    const problems = [
+      {
+        title: "Two Sum",
+        description: "Return indices of two numbers that add to target.",
+        difficulty: "Easy"
+      },
+      {
+        title: "Factorial",
+        description: "Return factorial of n.",
+        difficulty: "Easy"
+      },
+      {
+        title: "Find Maximum",
+        description: "Find maximum in array.",
+        difficulty: "Medium"
+      }
+    ];
 
-    // Problem 2
-    const p2 = await createProblem("Factorial", "Calculate factorial of n.", "Easy");
-    await pool.query(`INSERT INTO test_cases (id, problem_id, input, expected_output, is_sample, is_hidden) VALUES ($1, $2, $3, $4, $5, $6)`,
-      [uuidv4(), p2.id, "5", "120", true, false]);
-    await pool.query(`INSERT INTO test_cases (id, problem_id, input, expected_output, is_sample, is_hidden) VALUES ($1, $2, $3, $4, $5, $6)`,
-      [uuidv4(), p2.id, "0", "1", false, true]);
-    console.log("✅ Factorial");
+    for (const p of problems) {
+      let createdProblem;
 
-    // Problem 3
-    const p3 = await createProblem("Find Maximum", "Find max in array.", "Medium");
-    await pool.query(`INSERT INTO test_cases (id, problem_id, input, expected_output, is_sample, is_hidden) VALUES ($1, $2, $3, $4, $5, $6)`,
-      [uuidv4(), p3.id, "5\n3 7 2 9 1", "9", true, false]);
-    console.log("✅ Find Maximum");
+      try {
+        createdProblem = await createProblem(
+          p.title,
+          p.description,
+          p.difficulty as "Easy" | "Medium" | "Hard"
+        );
+        console.log(`✅ Created problem: ${p.title}`);
+      } catch (error: any) {
+        if (error.code === "23505") {
+          const res = await pool.query(
+            "SELECT id FROM problems WHERE title = $1",
+            [p.title]
+          );
+          createdProblem = { id: res.rows[0].id };
+          console.log(`ℹ️ Problem ${p.title} already exists`);
+        }
+      }
 
-    console.log("\n🎉 Demo data seeded!");
+      if (!createdProblem) {
+        console.error(`❌ Skipping test cases for "${p.title}" — problem creation failed.`);
+        continue;
+      }
+
+      const problemId = createdProblem.id;
+
+      // Attach test cases
+      await pool.query(
+        `INSERT INTO test_cases 
+        (id, problem_id, input, expected_output, is_sample, is_hidden)
+        VALUES ($1,$2,$3,$4,$5,$6)
+        ON CONFLICT DO NOTHING`,
+        [uuidv4(), problemId, "5 3", "8", true, false]
+      );
+
+      await pool.query(
+        `INSERT INTO test_cases 
+        (id, problem_id, input, expected_output, is_sample, is_hidden)
+        VALUES ($1,$2,$3,$4,$5,$6)
+        ON CONFLICT DO NOTHING`,
+        [uuidv4(), problemId, "10 20", "30", false, true]
+      );
+    }
+
+    console.log("\n🎉 Seeding complete!");
   } catch (error) {
-    console.error("❌ Error seeding data:", error);
+    console.error("❌ Seeding failed:", error);
   } finally {
     await pool.end();
   }

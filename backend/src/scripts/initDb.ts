@@ -1,13 +1,9 @@
 import pool from "../config/db";
-import { createUser } from "../models/userModel";
-import { createProblem } from "../models/problemModel";
 
 const initializeDatabase = async () => {
   try {
-    console.log("🔄 Initializing database...");
+    console.log("🔄 Initializing database (tables only)...");
 
-    // Create tables if they don't exist
-    // Create users table first
     await pool.query(`
       CREATE TABLE IF NOT EXISTS users (
         id SERIAL PRIMARY KEY,
@@ -19,24 +15,16 @@ const initializeDatabase = async () => {
       );
     `);
 
-    // Add is_admin column if it doesn't exist (for existing tables)
-    await pool.query(`
-      ALTER TABLE users 
-      ADD COLUMN IF NOT EXISTS is_admin BOOLEAN DEFAULT FALSE;
-    `);
-
-    // Create problems table next
     await pool.query(`
       CREATE TABLE IF NOT EXISTS problems (
         id SERIAL PRIMARY KEY,
-        title VARCHAR(100) NOT NULL,
+        title VARCHAR(100) UNIQUE NOT NULL,
         description TEXT NOT NULL,
         difficulty VARCHAR(20) CHECK (difficulty IN ('Easy','Medium','Hard')),
         created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
       );
     `);
 
-    // Create contests table before submissions (since submissions references contests)
     await pool.query(`
       CREATE TABLE IF NOT EXISTS contests (
         id UUID PRIMARY KEY,
@@ -52,7 +40,6 @@ const initializeDatabase = async () => {
       );
     `);
 
-    // Now create submissions with the contest_id foreign key
     await pool.query(`
       CREATE TABLE IF NOT EXISTS submissions (
         id SERIAL PRIMARY KEY,
@@ -69,7 +56,6 @@ const initializeDatabase = async () => {
       );
     `);
 
-    // Create tags table
     await pool.query(`
       CREATE TABLE IF NOT EXISTS tags (
         id SERIAL PRIMARY KEY,
@@ -80,7 +66,6 @@ const initializeDatabase = async () => {
       );
     `);
 
-    // Create problem_tags junction table
     await pool.query(`
       CREATE TABLE IF NOT EXISTS problem_tags (
         problem_id INT REFERENCES problems(id) ON DELETE CASCADE,
@@ -89,7 +74,6 @@ const initializeDatabase = async () => {
       );
     `);
 
-    // Create test_cases table
     await pool.query(`
       CREATE TABLE IF NOT EXISTS test_cases (
         id UUID PRIMARY KEY,
@@ -104,7 +88,6 @@ const initializeDatabase = async () => {
       );
     `);
 
-    // Create contest_problems junction table
     await pool.query(`
       CREATE TABLE IF NOT EXISTS contest_problems (
         contest_id UUID REFERENCES contests(id) ON DELETE CASCADE,
@@ -115,7 +98,6 @@ const initializeDatabase = async () => {
       );
     `);
 
-    // Create contest_participants table
     await pool.query(`
       CREATE TABLE IF NOT EXISTS contest_participants (
         contest_id UUID REFERENCES contests(id) ON DELETE CASCADE,
@@ -127,76 +109,7 @@ const initializeDatabase = async () => {
       );
     `);
 
-    console.log("✅ Database tables created successfully!");
-
-    // Create admin user if it doesn't exist
-    try {
-      const adminUsername = process.env.ADMIN_USERNAME || "admin";
-      const adminEmail = process.env.ADMIN_EMAIL || "admin@zonarena.com";
-      const adminPassword = process.env.ADMIN_PASSWORD || "admin123";
-
-      await createUser(adminUsername, adminEmail, adminPassword, true);
-      console.log("✅ Admin user created successfully!");
-    } catch (error: any) {
-      if (error.code === "23505") {
-        console.log("ℹ️  Admin user already exists");
-      } else {
-        console.error("❌ Error creating admin user:", error.message);
-      }
-    }
-
-    // Create sample problems
-    const sampleProblems = [
-      {
-        title: "Two Sum",
-        description: `Given an array of integers nums and an integer target, return indices of the two numbers such that they add up to target.
-
-You may assume that each input would have exactly one solution, and you may not use the same element twice.
-
-Example:
-Input: nums = [2,7,11,15], target = 9
-Output: [0,1]
-Explanation: Because nums[0] + nums[1] == 9, we return [0, 1].`,
-        difficulty: "Easy" as const,
-      },
-      {
-        title: "Add Two Numbers",
-        description: `You are given two non-empty linked lists representing two non-negative integers. The digits are stored in reverse order, and each of their nodes contains a single digit. Add the two numbers and return the sum as a linked list.
-
-Example:
-Input: l1 = [2,4,3], l2 = [5,6,4]
-Output: [7,0,8]
-Explanation: 342 + 465 = 807.`,
-        difficulty: "Medium" as const,
-      },
-      {
-        title: "Median of Two Sorted Arrays",
-        description: `Given two sorted arrays nums1 and nums2 of size m and n respectively, return the median of the two sorted arrays.
-
-The overall run time complexity should be O(log (m+n)).
-
-Example:
-Input: nums1 = [1,3], nums2 = [2]
-Output: 2.00000
-Explanation: merged array = [1,2,3] and median is 2.`,
-        difficulty: "Hard" as const,
-      },
-    ];
-
-    for (const problem of sampleProblems) {
-      try {
-        await createProblem(problem.title, problem.description, problem.difficulty);
-        console.log(`✅ Created problem: ${problem.title}`);
-      } catch (error: any) {
-        if (error.code === "23505") {
-          console.log(`ℹ️  Problem "${problem.title}" already exists`);
-        } else {
-          console.error(`❌ Error creating problem "${problem.title}":`, error.message);
-        }
-      }
-    }
-
-    console.log("🎉 Database initialization completed!");
+    console.log("✅ All tables ready.");
   } catch (error) {
     console.error("❌ Database initialization failed:", error);
     process.exit(1);
@@ -205,7 +118,6 @@ Explanation: merged array = [1,2,3] and median is 2.`,
   }
 };
 
-// Run if called directly
 if (require.main === module) {
   initializeDatabase();
 }
