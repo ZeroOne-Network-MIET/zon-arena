@@ -28,7 +28,7 @@ npm install axios @monaco-editor/react
 
 ```powershell
 # Start PostgreSQL service
-net start postgresql-x64-14
+net start postgresql-x64-18 
 ```
 
 **If PostgreSQL is not installed:**
